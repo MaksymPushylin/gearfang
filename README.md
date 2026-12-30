@@ -34,20 +34,20 @@ All the numbers are in the [game design document](docs/GDD.md) (in Russian).
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph client ["Client: Android or browser"]
         view["3D view, driver's panel, menus"]
         csim["Race simulation: prediction"]
     end
     subgraph server ["Server: Godot without a window"]
-        ssim["Race simulation: the truth"]
         rules["Matchmaking, garage, alliances"]
+        ssim["Race simulation: the truth"]
         store[("JSON files and backups")]
     end
     view --> csim
+    view -- "JSON requests over WebSocket" --> rules
     csim -- "inputs, 30 per second" --> ssim
     ssim -- "binary snapshots, 15 per second" --> csim
-    view -- "JSON requests over WebSocket" --> rules
     rules --> store
 ```
 
@@ -98,6 +98,8 @@ The result is `build/android/gearfang.apk`, signed with a debug key.
 ```bash
 docker compose run --rm godot test
 ```
+
+Five suites, 336 checks:
 
 | Suite | What it checks |
 |---|---|
