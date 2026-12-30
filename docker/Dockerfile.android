@@ -1,0 +1,48 @@
+# Android export on top of the Godot image: OpenJDK, Android SDK (apksigner),
+# Godot's Android templates. The signing key is NOT here: keys/debug.keystore
+# (docker/android.sh makes it once), so rebuilding this image never changes the key.
+FROM gearfang-godot:4.7.2
+
+ARG GODOT_VERSION=4.7.2
+ARG CMDLINE_TOOLS=commandlinetools-linux-11076708_latest.zip
+ARG CMDLINE_SHA256=2d2d50857e4eb553af5a6dc3ad507a17adf43d115264b1afc116f95c92e5e258
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends openjdk-21-jdk-headless \
+ && rm -rf /var/lib/apt/lists/*
+
+ENV JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+ENV ANDROID_HOME=/opt/android-sdk
+
+RUN set -eux; \
+    cd /tmp; \
+    curl -fsSLO "https://dl.google.com/android/repository/${CMDLINE_TOOLS}"; \
+    echo "${CMDLINE_SHA256}  ${CMDLINE_TOOLS}" | sha256sum -c -; \
+    mkdir -p "$ANDROID_HOME/cmdline-tools"; \
+    unzip -q "$CMDLINE_TOOLS" -d "$ANDROID_HOME/cmdline-tools"; \
+    mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"; \
+    yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null; \
+    "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "build-tools;35.0.0" "platforms;android-35" >/dev/null; \
+    rm -rf /tmp/*
+
+RUN set -eux; \
+    base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"; \
+    tpz="Godot_v${GODOT_VERSION}-stable_export_templates.tpz"; \
+    cd /tmp; \
+    curl -fsSLO "$base/$tpz"; \
+    curl -fsSLO "$base/SHA512-SUMS.txt"; \
+    grep -E " $tpz\$" SHA512-SUMS.txt > sums; \
+    test "$(wc -l < sums)" -eq 1; \
+    sha512sum -c sums; \
+    tdir="/root/.local/share/godot/export_templates/${GODOT_VERSION}.stable"; \
+    unzip -q -j "$tpz" 'templates/android_*.apk' -d "$tdir"; \
+    rm -rf /tmp/*
+
+RUN set -eux; \
+    mkdir -p /root/.config/godot; \
+    printf '%s\n' '[gd_resource type="EditorSettings" format=3]' '' '[resource]' \
+      "export/android/android_sdk_path = \"$ANDROID_HOME\"" \
+      "export/android/java_sdk_path = \"$JAVA_HOME\"" \
+      > /root/.config/godot/editor_settings-4.7.tres
+
+ENTRYPOINT ["sh", "/project/docker/android.sh"]

@@ -1,0 +1,26 @@
+# Blender without a window: every 3D model in the game is built by a script (art/).
+FROM python:3.12-slim
+
+ARG BLENDER=4.5.18
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl xz-utils \
+    libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libice6 libxkbcommon0 libgomp1 \
+ && rm -rf /var/lib/apt/lists/*
+
+RUN set -eux; \
+    cd /tmp; \
+    f="blender-${BLENDER}-linux-x64.tar.xz"; \
+    base="https://download.blender.org/release/Blender${BLENDER%.*}"; \
+    curl -fsSLO "$base/$f"; \
+    curl -fsSL "$base/blender-${BLENDER}.sha256" | grep " $f\$" > sums; \
+    test "$(wc -l < sums)" -eq 1; \
+    sha256sum -c sums; \
+    mkdir /opt/blender; \
+    tar -xJf "$f" -C /opt/blender --strip-components=1; \
+    rm -rf /tmp/*; \
+    ln -s /opt/blender/blender /usr/local/bin/blender; \
+    blender --version
+
+WORKDIR /work
+ENTRYPOINT ["blender", "--background", "--factory-startup", "--python-exit-code", "1"]

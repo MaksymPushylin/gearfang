@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.glb binary
+*.png binary
+*.jpg binary
+*.wav binary
+*.ttf binary
+*.woff2 binary
+# Scripts that build the models and sounds do not count in the language statistics of the game.
+art/** -linguist-detectable

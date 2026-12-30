@@ -1,0 +1,12 @@
+.godot/
+build/*
+!build/.gdignore
+backups/*
+!backups/.gdignore
+keys/*
+!keys/.gdignore
+.env
+build_info.json
+*.blend1
+__pycache__/
+art/**/out/
