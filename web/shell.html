@@ -18,17 +18,23 @@ html, body { margin: 0; height: 100%; background: #14181f; overflow: hidden; tou
 	-webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 canvas { display: block; }
 canvas:focus { outline: none; }
-#cover, #turn { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
+#cover, #turn { position: fixed; z-index: 1; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
 	background: #14181f; color: #f4f2ea; font: 600 18px/1.45 system-ui, "Segoe UI", Roboto, sans-serif; text-align: center; padding: 24px; box-sizing: border-box; }
+#cover { background: linear-gradient(rgba(20, 24, 31, .80), rgba(20, 24, 31, .93)), #14181f url(preview.jpg) center / cover; }
 #logo { width: min(520px, 78vw); height: auto; }
 #bar { width: min(420px, 70vw); height: 14px; padding: 4px; border: 2px solid #f4f2ea; border-radius: 13px; box-sizing: content-box; }
 #fill { width: 0; height: 100%; border-radius: 7px; background: #f5b80a; transition: width .15s linear; }
 #play { width: 108px; height: 108px; border: 0; border-radius: 50%; background: #1e9e5a; box-shadow: inset 0 0 0 5px #1e9e5a, inset 0 0 0 8px #f4f2ea; cursor: pointer; }
 #play svg { display: block; width: 46px; margin: 0 auto; transform: translateX(5px); }
+#help { max-width: 900px; font-weight: 500; }
+#help p { margin: 0 0 14px; text-wrap: balance; }
+#keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 26px; margin: 0 0 18px; padding: 0; list-style: none; }
+kbd { display: inline-block; min-width: 18px; margin-right: 6px; padding: 3px 8px; border-radius: 6px; background: #f4f2ea; color: #14181f; font: 700 15px/1.3 system-ui, "Segoe UI", Roboto, sans-serif; }
 #turn { display: none; z-index: 2; }
 #turn svg { width: 120px; animation: turn 2.4s ease-in-out infinite; }
 @keyframes turn { 0%, 25% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
 @media (prefers-reduced-motion: reduce) { #turn svg { animation: none; transform: rotate(-90deg); } }
+@media (max-height: 480px) { #cover { gap: 14px; font-size: 15px; padding: 12px 24px; } #logo { width: 260px; } #play { width: 80px; height: 80px; } #play svg { width: 34px; } #help p { margin: 0 0 6px; } }
 @media (orientation: portrait) and (pointer: coarse) { body.ready #turn { display: flex; } }
 [hidden] { display: none !important; }
 </style>
@@ -41,6 +47,7 @@ canvas:focus { outline: none; }
 	<div id="bar" role="progressbar" aria-label="Загрузка" aria-valuemin="0" aria-valuemax="100"><div id="fill"></div></div>
 	<button id="play" aria-label="Играть" hidden><svg viewBox="0 0 46 52"><path fill="#f4f2ea" d="M4 3v46l40-23z"/></svg></button>
 	<div id="note" hidden></div>
+	<div id="help"></div>
 </div>
 
 <div id="turn">
@@ -56,8 +63,25 @@ canvas:focus { outline: none; }
 	const touch = matchMedia('(pointer: coarse)').matches;
 	const engine = new Engine($GODOT_CONFIG);
 
+	// While the game loads the visitor learns to drive it. Its menus are in Russian.
+	const ru = /^(ru|uk|be|kk|ky|uz|tg|hy|az)\b/i.test(navigator.language || '');
+	const help = ru ? {
+		keys: [[['A', 'D'], 'руль'], [['Пробел'], 'дрифт'], [['W'], 'нитро'], [['J'], 'огонь'], [['K', 'L'], 'способности'], [['S'], 'тормоз']],
+		hands: 'Слева ведите пальцем, чтобы рулить. Справа кнопки: дрифт, нитро, оружие, способности.',
+		rules: 'Газ нажат сам. Подбирайте предметы на дороге и стреляйте по соперникам.',
+	} : {
+		keys: [[['A', 'D'], 'steer'], [['Space'], 'drift'], [['W'], 'nitro'], [['J'], 'fire'], [['K', 'L'], 'abilities'], [['S'], 'brake']],
+		hands: 'Slide a finger on the left to steer. The buttons on the right: drift, nitro, weapon, abilities.',
+		rules: 'The car accelerates by itself. Pick up items on the road and fire at your rivals. The menus are in Russian: the big green button starts a race.',
+	};
+	document.documentElement.lang = ru ? 'ru' : 'en';
+	$('help').innerHTML = (touch ? '<p>' + help.hands + '</p>'
+		: '<ul id="keys">' + help.keys.map(([k, what]) => '<li>' + k.map(x => '<kbd>' + x + '</kbd>').join('') + what + '</li>').join('') + '</ul>')
+		+ '<p>' + help.rules + '</p>';
+
 	function fail(ru, en) {
 		$('bar').hidden = true;
+		$('help').hidden = true;
 		$('note').hidden = false;
 		$('note').innerText = ru + '\n' + en;
 	}

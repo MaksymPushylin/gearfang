@@ -4,7 +4,7 @@ A mobile multiplayer combat racing game. Drive over rockets, mines and shields o
 
 ### [▶ Play the demo in your browser](https://maksympushylin.github.io/gearfang/)
 
-A race against five bots: any of the 16 cars, any of the four tracks. Nothing to install, no account. About 26 MB to download, works on a computer and on a phone.
+A race against five bots: any of the 16 cars, any of the four tracks. Nothing to install, no account. About 21 MB to download, works on a computer and on a phone.
 
 One Godot 4.7 project holds the game client, the authoritative server and the tests. Android and browser builds, the server and all tools run in Docker.
 
