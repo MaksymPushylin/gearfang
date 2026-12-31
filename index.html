@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Gearfang: play in the browser</title>
+<meta name="description" content="Combat racing in the browser: 16 cars, four tracks, five rivals. Nothing to install, no account.">
+<meta name="theme-color" content="#14181f">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Gearfang: play in the browser">
+<meta property="og:description" content="Combat racing: 16 cars, four tracks, five rivals. Nothing to install, no account.">
+<meta property="og:url" content="https://maksympushylin.github.io/gearfang/">
+<meta property="og:image" content="https://maksympushylin.github.io/gearfang/preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+<style>
+html, body { margin: 0; height: 100%; background: #14181f; overflow: hidden; touch-action: none;
+	-webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+canvas { display: block; }
+canvas:focus { outline: none; }
+#cover, #turn { position: fixed; z-index: 1; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
+	background: #14181f; color: #f4f2ea; font: 600 18px/1.45 system-ui, "Segoe UI", Roboto, sans-serif; text-align: center; padding: 24px; box-sizing: border-box; }
+#cover { background: linear-gradient(rgba(20, 24, 31, .80), rgba(20, 24, 31, .93)), #14181f url(preview.jpg) center / cover; }
+#logo { width: min(520px, 78vw); height: auto; }
+#bar { width: min(420px, 70vw); height: 14px; padding: 4px; border: 2px solid #f4f2ea; border-radius: 13px; box-sizing: content-box; }
+#fill { width: 0; height: 100%; border-radius: 7px; background: #f5b80a; transition: width .15s linear; }
+#play { width: 108px; height: 108px; border: 0; border-radius: 50%; background: #1e9e5a; box-shadow: inset 0 0 0 5px #1e9e5a, inset 0 0 0 8px #f4f2ea; cursor: pointer; }
+#play svg { display: block; width: 46px; margin: 0 auto; transform: translateX(5px); }
+#help { max-width: 900px; font-weight: 500; }
+#help p { margin: 0 0 14px; text-wrap: balance; }
+#hands { display: none; }
+#keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 26px; margin: 0 0 18px; padding: 0; list-style: none; }
+kbd { display: inline-block; min-width: 18px; margin-right: 6px; padding: 3px 8px; border-radius: 6px; background: #f4f2ea; color: #14181f; font: 700 15px/1.3 system-ui, "Segoe UI", Roboto, sans-serif; }
+#turn { display: none; z-index: 2; }
+#turn svg { width: 120px; animation: turn 2.4s ease-in-out infinite; }
+@keyframes turn { 0%, 25% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+@media (pointer: coarse) { #keys { display: none; } #hands { display: block; } }
+@media (prefers-reduced-motion: reduce) { #turn svg { animation: none; transform: rotate(-90deg); } }
+@media (max-height: 480px) { #cover { gap: 14px; font-size: 15px; padding: 12px 24px; } #logo { width: 260px; } #play { width: 80px; height: 80px; } #play svg { width: 34px; } #help p { margin: 0 0 6px; } }
+@media (orientation: portrait) and (pointer: coarse) { body.ready #turn { display: flex; } }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="-1"></canvas>
+
+<div id="cover">
+	<img id="logo" src="logo.svg" alt="Gearfang" width="640" height="160">
+	<div id="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><div id="fill"></div></div>
+	<button id="play" aria-label="Play" hidden><svg viewBox="0 0 46 52"><path fill="#f4f2ea" d="M4 3v46l40-23z"/></svg></button>
+	<div id="note" hidden></div>
+	<div id="help">
+		<ul id="keys"><li><kbd>A</kbd><kbd>D</kbd>steer</li><li><kbd>Space</kbd>drift</li><li><kbd>W</kbd>nitro</li><li><kbd>J</kbd>fire</li><li><kbd>K</kbd><kbd>L</kbd>abilities</li><li><kbd>S</kbd>brake</li></ul>
+		<p id="hands">Slide a finger on the left to steer. The buttons on the right: drift, nitro, weapon, abilities.</p>
+		<p>The car accelerates by itself. Pick up items on the road and fire at your rivals.</p>
+	</div>
+</div>
+
+<div id="turn">
+	<svg viewBox="0 0 120 120" fill="none" stroke="#f4f2ea" stroke-width="6"><rect x="34" y="10" width="52" height="100" rx="9"/><path d="M52 97h16" stroke-linecap="round"/></svg>
+	<div>Turn your phone sideways</div>
+</div>
+
+<noscript>Please turn JavaScript on to play.</noscript>
+<script src="index.js"></script>
+<script>
+(function () {
+	const $ = id => document.getElementById(id);
+	const touch = matchMedia('(pointer: coarse)').matches;
+	const engine = new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":10840544,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4});
+	const bar = $('bar'), fill = $('fill');        // the engine reports once more after the cover is gone
+
+	function fail(why) {
+		bar.hidden = true;
+		$('help').hidden = true;
+		$('note').hidden = false;
+		$('note').innerText = why;
+	}
+
+	// A phone plays on the full screen and lying on its side; iPhones allow neither from a page.
+	async function widen() {
+		try {
+			await document.documentElement.requestFullscreen({navigationUI: 'hide'});
+			await screen.orientation.lock('landscape');
+		} catch (e) { /* the page plays as it is */ }
+	}
+
+	if (Engine.getMissingFeatures({threads: false}).length) {
+		fail('This browser cannot show the game: it needs WebGL 2. Please update it or try Chrome, Edge, Firefox or Safari.');
+		return;
+	}
+	engine.startGame({
+		onProgress(now, all) {
+			const part = all > 0 ? Math.min(100, Math.round(now / all * 100)) : 0;
+			fill.style.width = part + '%';
+			bar.setAttribute('aria-valuenow', part);
+		},
+	}).then(() => {
+		if (!touch) {
+			$('cover').remove();
+			$('canvas').focus();
+			return;
+		}
+		// The tap gives the page the right to sound and to the full screen.
+		bar.hidden = true;
+		$('play').hidden = false;
+		$('play').onclick = () => {
+			$('cover').remove();
+			document.body.classList.add('ready');
+			widen();
+		};
+	}, e => {
+		console.error(e);
+		fail('The game did not load. Please reload the page.');
+	});
+}());
+</script>
+</body>
+</html>
+
