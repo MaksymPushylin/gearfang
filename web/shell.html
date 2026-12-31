@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<title>Gearfang: демо в браузере</title>
+<title>Gearfang: play in the browser</title>
 <meta name="description" content="Combat racing in the browser: 16 cars, four tracks, five rivals. Nothing to install, no account.">
 <meta name="theme-color" content="#14181f">
 <meta property="og:type" content="website">
@@ -28,11 +28,13 @@ canvas:focus { outline: none; }
 #play svg { display: block; width: 46px; margin: 0 auto; transform: translateX(5px); }
 #help { max-width: 900px; font-weight: 500; }
 #help p { margin: 0 0 14px; text-wrap: balance; }
+#hands { display: none; }
 #keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 26px; margin: 0 0 18px; padding: 0; list-style: none; }
 kbd { display: inline-block; min-width: 18px; margin-right: 6px; padding: 3px 8px; border-radius: 6px; background: #f4f2ea; color: #14181f; font: 700 15px/1.3 system-ui, "Segoe UI", Roboto, sans-serif; }
 #turn { display: none; z-index: 2; }
 #turn svg { width: 120px; animation: turn 2.4s ease-in-out infinite; }
 @keyframes turn { 0%, 25% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+@media (pointer: coarse) { #keys { display: none; } #hands { display: block; } }
 @media (prefers-reduced-motion: reduce) { #turn svg { animation: none; transform: rotate(-90deg); } }
 @media (max-height: 480px) { #cover { gap: 14px; font-size: 15px; padding: 12px 24px; } #logo { width: 260px; } #play { width: 80px; height: 80px; } #play svg { width: 34px; } #help p { margin: 0 0 6px; } }
 @media (orientation: portrait) and (pointer: coarse) { body.ready #turn { display: flex; } }
@@ -44,18 +46,22 @@ kbd { display: inline-block; min-width: 18px; margin-right: 6px; padding: 3px 8p
 
 <div id="cover">
 	<img id="logo" src="logo.svg" alt="Gearfang" width="640" height="160">
-	<div id="bar" role="progressbar" aria-label="Загрузка" aria-valuemin="0" aria-valuemax="100"><div id="fill"></div></div>
-	<button id="play" aria-label="Играть" hidden><svg viewBox="0 0 46 52"><path fill="#f4f2ea" d="M4 3v46l40-23z"/></svg></button>
+	<div id="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><div id="fill"></div></div>
+	<button id="play" aria-label="Play" hidden><svg viewBox="0 0 46 52"><path fill="#f4f2ea" d="M4 3v46l40-23z"/></svg></button>
 	<div id="note" hidden></div>
-	<div id="help"></div>
+	<div id="help">
+		<ul id="keys"><li><kbd>A</kbd><kbd>D</kbd>steer</li><li><kbd>Space</kbd>drift</li><li><kbd>W</kbd>nitro</li><li><kbd>J</kbd>fire</li><li><kbd>K</kbd><kbd>L</kbd>abilities</li><li><kbd>S</kbd>brake</li></ul>
+		<p id="hands">Slide a finger on the left to steer. The buttons on the right: drift, nitro, weapon, abilities.</p>
+		<p>The car accelerates by itself. Pick up items on the road and fire at your rivals.</p>
+	</div>
 </div>
 
 <div id="turn">
 	<svg viewBox="0 0 120 120" fill="none" stroke="#f4f2ea" stroke-width="6"><rect x="34" y="10" width="52" height="100" rx="9"/><path d="M52 97h16" stroke-linecap="round"/></svg>
-	<div>Поверните телефон<br>Turn your phone sideways</div>
+	<div>Turn your phone sideways</div>
 </div>
 
-<noscript>Включите JavaScript, чтобы играть. Please turn JavaScript on to play.</noscript>
+<noscript>Please turn JavaScript on to play.</noscript>
 <script src="$GODOT_URL"></script>
 <script>
 (function () {
@@ -64,27 +70,11 @@ kbd { display: inline-block; min-width: 18px; margin-right: 6px; padding: 3px 8p
 	const engine = new Engine($GODOT_CONFIG);
 	const bar = $('bar'), fill = $('fill');        // the engine reports once more after the cover is gone
 
-	// While the game loads the visitor learns to drive it. Its menus are in Russian.
-	const ru = /^(ru|uk|be|kk|ky|uz|tg|hy|az)\b/i.test(navigator.language || '');
-	const help = ru ? {
-		keys: [[['A', 'D'], 'руль'], [['Пробел'], 'дрифт'], [['W'], 'нитро'], [['J'], 'огонь'], [['K', 'L'], 'способности'], [['S'], 'тормоз']],
-		hands: 'Слева ведите пальцем, чтобы рулить. Справа кнопки: дрифт, нитро, оружие, способности.',
-		rules: 'Газ нажат сам. Подбирайте предметы на дороге и стреляйте по соперникам.',
-	} : {
-		keys: [[['A', 'D'], 'steer'], [['Space'], 'drift'], [['W'], 'nitro'], [['J'], 'fire'], [['K', 'L'], 'abilities'], [['S'], 'brake']],
-		hands: 'Slide a finger on the left to steer. The buttons on the right: drift, nitro, weapon, abilities.',
-		rules: 'The car accelerates by itself. Pick up items on the road and fire at your rivals. The menus are in Russian: the big green button starts a race.',
-	};
-	document.documentElement.lang = ru ? 'ru' : 'en';
-	$('help').innerHTML = (touch ? '<p>' + help.hands + '</p>'
-		: '<ul id="keys">' + help.keys.map(([k, what]) => '<li>' + k.map(x => '<kbd>' + x + '</kbd>').join('') + what + '</li>').join('') + '</ul>')
-		+ '<p>' + help.rules + '</p>';
-
-	function fail(ru, en) {
+	function fail(why) {
 		bar.hidden = true;
 		$('help').hidden = true;
 		$('note').hidden = false;
-		$('note').innerText = ru + '\n' + en;
+		$('note').innerText = why;
 	}
 
 	// A phone plays on the full screen and lying on its side; iPhones allow neither from a page.
@@ -96,8 +86,7 @@ kbd { display: inline-block; min-width: 18px; margin-right: 6px; padding: 3px 8p
 	}
 
 	if (Engine.getMissingFeatures({threads: $GODOT_THREADS_ENABLED}).length) {
-		fail('Этот браузер не показывает игру: нужен WebGL 2. Обновите его или откройте страницу в Chrome, Edge, Firefox или Safari.',
-			'This browser cannot show the game: it needs WebGL 2. Please update it or try Chrome, Edge, Firefox or Safari.');
+		fail('This browser cannot show the game: it needs WebGL 2. Please update it or try Chrome, Edge, Firefox or Safari.');
 		return;
 	}
 	engine.startGame({
@@ -122,7 +111,7 @@ kbd { display: inline-block; min-width: 18px; margin-right: 6px; padding: 3px 8p
 		};
 	}, e => {
 		console.error(e);
-		fail('Игра не загрузилась. Обновите страницу.', 'The game did not load. Please reload the page.');
+		fail('The game did not load. Please reload the page.');
 	});
 }());
 </script>

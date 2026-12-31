@@ -36,7 +36,7 @@ case "$1" in
     # The demo for GitHub Pages: races against bots without a server.
     page Demo demo ', "demo": true' "$2"
     cp assets/ui/logo.svg build/demo/logo.svg
-    cp docs/screens/race-city.jpg build/demo/preview.jpg
+    cp web/preview.jpg build/demo/preview.jpg
     : > build/demo/.nojekyll
     ls -la build/demo ;;
   play) shift; exec godot --headless --path /project --quit-after "${FRAMES:-900}" res://scenes/main.tscn -- "$@" ;;

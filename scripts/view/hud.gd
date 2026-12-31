@@ -195,7 +195,7 @@ func note(s: String) -> void:
 
 
 func got(it: int) -> void:
-	note(Gear.PICKUPS[it]["name"])
+	note(tr(Gear.PICKUPS[it]["name"]))
 
 
 func hurt(n: int, src: int, by: int) -> void:
@@ -225,7 +225,7 @@ func feed(src: int, dst: int, by: int) -> void:
 func cast(i: int, id: String) -> void:
 	var g: float = race.sim.track.gap(race.me.s, race.sim.cars[i].s)
 	if absf(g) < 70.0:
-		_feed.push_front([race.who(i), "ab_" + str(Abil.ALL[id]["icon"]), str(Abil.ALL[id]["name"]), false, 1.5])
+		_feed.push_front([race.who(i), "ab_" + str(Abil.ALL[id]["icon"]), tr(Abil.ALL[id]["name"]), false, 1.5])
 		while _feed.size() > 4:
 			_feed.pop_back()
 
@@ -235,7 +235,7 @@ func finish(place: int, t: float) -> void:
 
 
 func emote(i: int, q: int) -> void:
-	_em.append([i, PHRASES[clampi(q, 0, PHRASES.size() - 1)], 0.0])
+	_em.append([i, tr(PHRASES[clampi(q, 0, PHRASES.size() - 1)]), 0.0])
 	race.audio.play("chat")
 
 
@@ -349,7 +349,7 @@ func _draw() -> void:
 	_zoom(Vector2(L, 138), str(me.place), 74, big, K.YELLOW if me.place == 1 else K.PAINT, HORIZONTAL_ALIGNMENT_LEFT, 12)
 	var fw := K.plate().get_string_size(str(me.place), HORIZONTAL_ALIGNMENT_LEFT, -1, 74).x * big
 	_text(Vector2(L + fw + 6, 138), "/%d" % race.sim.cars.size(), 32, K.DUST, HORIZONTAL_ALIGNMENT_LEFT, 8)
-	_text(Vector2(L, 176), "КРУГ %d/%d" % [clampi(me.lap, 1, race.sim.laps), race.sim.laps], 26, K.PAINT, HORIZONTAL_ALIGNMENT_LEFT, 8)
+	_text(Vector2(L, 176), tr("КРУГ %d/%d") % [clampi(me.lap, 1, race.sim.laps), race.sim.laps], 26, K.PAINT, HORIZONTAL_ALIGNMENT_LEFT, 8)
 	if race.sim.time > 0.0:
 		_text(Vector2(L, 206), K.time(race.sim.time), 21, K.DUST, HORIZONTAL_ALIGNMENT_LEFT, 7)
 	_order(L)
@@ -371,14 +371,14 @@ func _draw() -> void:
 		if part > 0.02:
 			_box(Rect2(rr.position, Vector2(maxf(8.0, 60 * part), 20)), Color("22d3ee") if part >= 1.0 else Color("1b7f95"), 5)
 	_text(Vector2(cx + 162, y + 61), str(int(_speed)), 36, K.PAINT, HORIZONTAL_ALIGNMENT_RIGHT)
-	_text(Vector2(cx + 50, y + 58), "КМ/Ч", 13, K.DUST)
+	_text(Vector2(cx + 50, y + 58), tr("КМ/Ч"), 13, K.DUST)
 	# -- buttons --
 	_buttons(me)
 	_wheel_draw(h)
 	if _caps:
 		for id in CAPS:
 			if btns.has(id):
-				_cap(btns[id]["c"] + Vector2(0, btns[id]["r"]), CAPS[id])
+				_cap(btns[id]["c"] + Vector2(0, btns[id]["r"]), tr(CAPS[id]))
 	_warn(cx, h)
 	_words(cx, h)
 	_feed_draw(cx)
@@ -389,7 +389,7 @@ func _draw() -> void:
 		for q in PHRASES.size():
 			var r := _phrase_rect(q)
 			_box(r, K.BLUE, 10, 2, K.PAINT)
-			_text(r.position + Vector2(14, 31), PHRASES[q], 22, K.PAINT)
+			_text(r.position + Vector2(14, 31), tr(PHRASES[q]), 22, K.PAINT)
 
 
 func _dots() -> void:
@@ -454,7 +454,7 @@ func _wheel_draw(h: float) -> void:
 		_cap(p + Vector2(-88, -44), CAPS["left"])
 		_cap(p + Vector2(88, -44), CAPS["right"])
 	elif _hint > 0.6 and not on:
-		_text(p - Vector2(0, 52), "ВЕДИТЕ ПАЛЕЦ ВЛЕВО И ВПРАВО", 17, Color(K.PAINT, a * 1.3), HORIZONTAL_ALIGNMENT_CENTER, 6)
+		_text(p - Vector2(0, 52), tr("ВЕДИТЕ ПАЛЕЦ ВЛЕВО И ВПРАВО"), 17, Color(K.PAINT, a * 1.3), HORIZONTAL_ALIGNMENT_CENTER, 6)
 
 
 ## A key of the keyboard: white, with a dark edge.
@@ -475,7 +475,7 @@ func _warn(cx: float, h: float) -> void:
 	t.append(t[0])
 	draw_polyline(t, K.PAINT, 4.0, true)
 	_pic("w_rocket", p + Vector2(0, 8), 34, Color.WHITE, "item")
-	_text(p + Vector2(46, 24), "%d М" % int(g), 24, K.PAINT, HORIZONTAL_ALIGNMENT_LEFT, 8)
+	_text(p + Vector2(46, 24), tr("%d М") % int(g), 24, K.PAINT, HORIZONTAL_ALIGNMENT_LEFT, 8)
 
 
 func _words(cx: float, h: float) -> void:
@@ -485,9 +485,9 @@ func _words(cx: float, h: float) -> void:
 		var k := 1.0 - (n + t)
 		_zoom(Vector2(cx, h * 0.42), str(n), 120, 1.42 - 0.42 * k, Color(K.PAINT, 1.0 - k * 0.4), HORIZONTAL_ALIGNMENT_CENTER, 20)
 		if n == 1 and t > -0.5:
-			_text(Vector2(cx, h * 0.42 + 54), "НИТРО!", 34, Color("22d3ee"), HORIZONTAL_ALIGNMENT_CENTER, 12)
+			_text(Vector2(cx, h * 0.42 + 54), tr("НИТРО!"), 34, Color("22d3ee"), HORIZONTAL_ALIGNMENT_CENTER, 12)
 	elif t >= 0.0 and t < 0.9:
-		_zoom(Vector2(cx, h * 0.42), "ВПЕРЁД!", 120, 0.92 + t * 0.33, Color(Color("35e07a"), 1.0 - maxf(0.0, t - 0.5) * 2.4), HORIZONTAL_ALIGNMENT_CENTER, 20)
+		_zoom(Vector2(cx, h * 0.42), tr("ВПЕРЁД!"), 120, 0.92 + t * 0.33, Color(Color("35e07a"), 1.0 - maxf(0.0, t - 0.5) * 2.4), HORIZONTAL_ALIGNMENT_CENTER, 20)
 	for i in _says.size():
 		var x: Array = _says[_says.size() - 1 - i]
 		var a := minf(1.0, (1.7 - x[2]) * 3.0)
@@ -598,8 +598,8 @@ func _tags() -> void:
 
 func _finish_plate() -> void:
 	var cx := size.x * 0.5
-	_text(Vector2(cx, 120), "ФИНИШ", 64, K.PAINT, HORIZONTAL_ALIGNMENT_CENTER, 16)
-	_text(Vector2(cx, 210), "%d МЕСТО" % int(_fin.get("place", race.me.place)), 82, K.YELLOW, HORIZONTAL_ALIGNMENT_CENTER, 18)
+	_text(Vector2(cx, 120), tr("ФИНИШ"), 64, K.PAINT, HORIZONTAL_ALIGNMENT_CENTER, 16)
+	_text(Vector2(cx, 210), tr("%d МЕСТО" % int(_fin.get("place", race.me.place))), 82, K.YELLOW, HORIZONTAL_ALIGNMENT_CENTER, 18)
 	_text(Vector2(cx, 254), K.time(float(_fin.get("time", 0.0))), 30, K.DUST, HORIZONTAL_ALIGNMENT_CENTER, 10)
-	_text(Vector2(cx, size.y - 40), "ЖДЁМ ОСТАЛЬНЫХ", 24, Color(K.PAINT, 0.6 + 0.4 * sin(Time.get_ticks_msec() * 0.004)), HORIZONTAL_ALIGNMENT_CENTER, 8)
+	_text(Vector2(cx, size.y - 40), tr("ЖДЁМ ОСТАЛЬНЫХ"), 24, Color(K.PAINT, 0.6 + 0.4 * sin(Time.get_ticks_msec() * 0.004)), HORIZONTAL_ALIGNMENT_CENTER, 8)
 	_order(_pad + 22.0)

@@ -23,11 +23,11 @@ func build() -> void:
 	var logo := K.icon("logo", 60)
 	logo.custom_minimum_size = Vector2(240, 60)
 	t.add_child(logo)
-	var tip := K.para("Демо: гонка с пятью ботами. Газ нажат сам: рулите, подбирайте предметы на дороге и стреляйте.", 17, K.PAINT, 460)
+	var tip := K.para("Demo: a race against five bots. The car accelerates by itself: steer, pick up items on the road and shoot.", 17, K.PAINT, 460)
 	tip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	t.add_child(tip)
 	t.add_child(K.fill(K.gap()))
-	var code := K.button("Код на GitHub", "dark", app.source, 18, "ui_link")
+	var code := K.button("Code on GitHub", "dark", app.source, 18, "ui_link")
 	code.custom_minimum_size.x = 200
 	t.add_child(code)
 	t.add_child(K.tool("ui_settings", func(): Settings.new().open(app), 50))
@@ -45,7 +45,7 @@ func build() -> void:
 		var pn := K.panel(K.flat(Color(K.ASPHALT, 0.9), 14, 14))
 		pn.add_child(box)
 		right.add_child(pn)
-	var go := K.button("ГОНКА", "green", func(): app.train(track, car), 42, "ui_flag")
+	var go := K.button("RACE", "green", func(): app.train(track, car), 42, "ui_flag")
 	go.custom_minimum_size.y = 72
 	right.add_child(go)
 	_list = K.grid(8, 8)
@@ -64,8 +64,8 @@ func _choose(id: String) -> void:
 	K.clear(_info)
 	var d: Dictionary = Cars.CARS[id]
 	var head := K.row(12)
-	head.add_child(K.fill(K.head(str(d["name"]).to_upper(), 42)))
-	for q in [[Cars.RARITY_NAMES[d["rarity"]], Cars.color(id), K.INK if d["rarity"] == "legendary" else K.PAINT], [Cars.CLASS_NAMES[d["cls"]], K.ASPHALT2, K.PAINT]]:
+	head.add_child(K.fill(K.head(tr(d["name"]).to_upper(), 42)))
+	for q in [[Cars.RARITY_NAMES[d["rarity"]], Cars.color(id), K.INK if d["rarity"] == "legendary" else K.PAINT], [tr(Cars.CLASS_NAMES[d["cls"]], "class"), K.ASPHALT2, K.PAINT]]:
 		var g := K.tag(q[0], q[1], 16, q[2])
 		g.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		head.add_child(g)
@@ -74,7 +74,7 @@ func _choose(id: String) -> void:
 	for ab in d["ab"]:
 		var r := K.row(10)
 		r.add_child(K.icon("ab_" + str(Abil.ALL[ab]["icon"]), 34, K.YELLOW))
-		r.add_child(K.fill(K.para("%s. %s" % [Abil.ALL[ab]["name"], Abil.text(ab, 1)], 17, K.DUST, 410)))
+		r.add_child(K.fill(K.para("%s. %s" % [tr(Abil.ALL[ab]["name"]), Abil.text(ab, 1)], 17, K.DUST, 410)))
 		_info.add_child(r)
 
 

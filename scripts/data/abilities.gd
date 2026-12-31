@@ -92,9 +92,9 @@ static func text(id: String, level: int) -> String:
 			f[k] = str(int(round(v[k])))
 		else:
 			f[k] = num(v[k])
-	return str(ALL[id]["desc"]).format(f)
+	return str(TranslationServer.translate(ALL[id]["desc"])).format(f)
 
 
 static func num(x: float) -> String:
 	var r := snappedf(x, 0.1)
-	return str(int(round(r))) if absf(r - round(r)) < 0.05 else ("%.1f" % r).replace(".", ",")
+	return str(int(round(r))) if absf(r - round(r)) < 0.05 else ("%.1f" % r).replace(".", TranslationServer.translate(",", "number"))

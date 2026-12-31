@@ -20,10 +20,10 @@ func build() -> void:
 	K.fill(l, true, true)
 	r.add_child(l)
 	var h := K.row(16)
-	h.add_child(K.head("%d МЕСТО" % place, 62, K.YELLOW if place == 1 else K.PAINT))
+	h.add_child(K.head(tr("%d МЕСТО" % place), 62, K.YELLOW if place == 1 else K.PAINT))
 	var hv := K.col(0, BoxContainer.ALIGNMENT_CENTER)
 	hv.add_child(K.text(Tracks.TRACKS[x["track"]]["name"], 20, K.DUST))
-	hv.add_child(K.text("Демо" if app.demo else "Тренировка" if local else ("Рейтинговая гонка" if rank else "Гонка с друзьями"), 17, K.DUST))
+	hv.add_child(K.text("Demo" if app.demo else "Тренировка" if local else ("Рейтинговая гонка" if rank else "Гонка с друзьями"), 17, K.DUST))
 	h.add_child(hv)
 	l.add_child(h)
 	for q in x["table"]:
@@ -55,8 +55,8 @@ func build() -> void:
 		g.add_child(gv)
 		v.add_child(g)
 	elif app.demo:
-		v.add_child(K.para("Это демо: гонка с ботами без сервера. В самой игре есть прокачка машин, контейнеры, рейтинг, альянсы и гонки с живыми соперниками.", 19, K.DUST, 420))
-		v.add_child(K.button("Код на GitHub", "dark", app.source, 20, "ui_link"))
+		v.add_child(K.para("This is a demo: a race against bots, without a server. The full game has car upgrades, containers, rankings, alliances and races against real people.", 19, K.DUST, 420))
+		v.add_child(K.button("Code on GitHub", "dark", app.source, 20, "ui_link"))
 	else:
 		v.add_child(K.para("В тренировке и гонках с друзьями рейтинг и награды не меняются.", 19, K.DUST, 420))
 	v.add_child(K.fill(K.gap(), false, true))
@@ -66,7 +66,7 @@ func build() -> void:
 		v.add_child(K.button("Ещё раз", "green", func(): app.train(x["track"], app.trained), 34, "ui_refresh"))
 	elif not app.lobby.is_empty():
 		v.add_child(K.button("В комнату", "green", func(): app.go("lobby"), 34))
-	v.add_child(K.button("Другая машина или трасса" if app.demo else "В гараж", "blue" if rank or local else "dark", app.home, 24))
+	v.add_child(K.button("Another car or track" if app.demo else "В гараж", "blue" if rank or local else "dark", app.home, 24))
 	app.audio.play("win" if place == 1 else ("podium" if place <= 3 else "lose"))
 	if x.has("league"):
 		_league.call_deferred(x)

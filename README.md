@@ -8,9 +8,9 @@ A race against five bots: any of the 16 cars, any of the four tracks. Nothing to
 
 One Godot 4.7 project holds the game client, the authoritative server and the tests. Android and browser builds, the server and all tools run in Docker.
 
-![Night city: two cars with their shields up](docs/screens/race-city.jpg)
+![Night city: a scorpion buggy next to a hot rod with its shield up](web/preview.jpg)
 
-**Version 0.1** · Android and browser · the interface is in Russian · [описание на русском](README.ru.md)
+**Version 0.1** · Android and browser · the demo is in English, the game itself is in Russian · [описание на русском](README.ru.md)
 
 ## Screenshots
 
@@ -99,7 +99,7 @@ The result is `build/android/gearfang.apk`, signed with a debug key.
 
 ### Browser demo
 
-The demo is the same game without a server: the race simulation runs in the browser.
+The demo is the same game without a server: the race simulation runs in the browser. Its texts are English: `scripts/data/en.gd` translates everything a guest can see, and the `demo` tests fail if a Russian word is left on any of its screens.
 
 ```bash
 docker compose run --rm godot demo
@@ -113,7 +113,7 @@ The result is `build/demo`, a folder of static files for any hosting. GitHub Pag
 docker compose run --rm godot test
 ```
 
-Six suites, 393 checks:
+Six suites, 424 checks:
 
 | Suite | What it checks |
 |---|---|
@@ -122,7 +122,7 @@ Six suites, 393 checks:
 | `net` | a real server in a separate process with several clients, lost connections and a restart |
 | `ui` | a walk through every screen against a real server |
 | `play` | whole races through the client and the server |
-| `demo` | the browser demo: every car and track, a race to the finish without a server |
+| `demo` | the browser demo: every car and track, a race to the finish without a server, every text in English |
 
 ## Project structure
 

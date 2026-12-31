@@ -112,14 +112,15 @@ static func head(s: String, size := 30, c := PAINT) -> Label:
 static func num(n) -> String:
 	var v := int(n)
 	if v >= 10000000:
-		return "%dМ" % (v / 1000000)
+		return str(TranslationServer.translate("%dМ")) % (v / 1000000)
 	if v >= 100000:
-		return "%dК" % (v / 1000)
+		return str(TranslationServer.translate("%dК")) % (v / 1000)
 	var s := str(absi(v))
 	var out := ""
+	var gap := str(TranslationServer.translate(" ", "number"))
 	for i in s.length():
 		if i > 0 and (s.length() - i) % 3 == 0:
-			out += " "
+			out += gap
 		out += s[i]
 	return ("-" if v < 0 else "") + out
 

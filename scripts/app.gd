@@ -10,6 +10,7 @@ const Garage := preload("res://scripts/view/garage_view.gd")
 const Dock := preload("res://scripts/view/dock_view.gd")
 const Rules := preload("res://scripts/rules/garage.gd")
 const Cars := preload("res://scripts/data/cars.gd")
+const En := preload("res://scripts/data/en.gd")
 const Tracks := preload("res://scripts/data/tracks.gd")
 
 const CFG := "user://gearfang.cfg"
@@ -59,6 +60,8 @@ func _ready() -> void:
 	var info = JSON.parse_string(FileAccess.get_file_as_string("res://build_info.json")) if FileAccess.file_exists("res://build_info.json") else null
 	build = info if info is Dictionary else {}
 	demo = demo or build.get("demo", false) or _query("demo") != ""
+	if demo:
+		En.on()
 	stage = Node3D.new()
 	add_child(stage)
 	ui = CanvasLayer.new()
@@ -588,7 +591,7 @@ func start_race(m: Dictionary, local := false) -> void:
 	_search_off()
 	close_all()
 	audio.play("match_found")
-	cover(str(Tracks.TRACKS[m["track"]]["name"]).to_upper(), str(Tracks.TRACKS[m["track"]]["desc"]))
+	cover(tr(Tracks.TRACKS[m["track"]]["name"]).to_upper(), str(Tracks.TRACKS[m["track"]]["desc"]))
 	if race != null:
 		race.queue_free()
 		race = null
@@ -662,10 +665,10 @@ func train(track: String, car := "") -> void:
 		var id := car if Cars.CARS.has(car) else "bee"
 		var c := Rules.new_car(id)
 		c["lvl"] = 20
-		mine = {"pid": "me", "nick": "Вы", "model": id, "paint": "", "bot": false, "stats": Rules.stats(id, c, [])["total"], "cd": 0.0,
+		mine = {"pid": "me", "nick": tr("Вы"), "model": id, "paint": "", "bot": false, "stats": Rules.stats(id, c, [])["total"], "cd": 0.0,
 			"ab": Rules.open_abilities(id, c), "fx": [], "lvl": 20, "star": c["star"], "power": Rules.power(id, c, []), "mmr": 0}
 	for i in 5:
-		var e := Rules.bot_entry(rng, int(mine["power"]), int(profile.get("mmr", 300)), ["Gravel", "Комета", "Apex", "Барсук", "Redline"][i])
+		var e := Rules.bot_entry(rng, int(mine["power"]), int(profile.get("mmr", 300)), tr(["Gravel", "Комета", "Apex", "Барсук", "Redline"][i]))
 		if demo:
 			# A guest who only learns to steer has rivals of the same speed.
 			e["stats"] = e["stats"].map(func(v): return v * rivals)

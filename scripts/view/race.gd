@@ -720,9 +720,9 @@ func _event(e: Array) -> void:
 			if e[1] == my:
 				_shake = 1.0
 				app.buzz(160)
-				hud.say("РАЗБИТ", Color("d5342b"))
+				hud.say(tr("РАЗБИТ"), Color("d5342b"))
 			elif e[2] == my:
-				hud.say("РАЗБИЛ: %s" % who(e[1]), Color("f5b80a"))
+				hud.say(tr("РАЗБИЛ: %s") % who(e[1]), Color("f5b80a"))
 		E.RESPAWN:
 			audio.at("respawn", vis[e[1]]["pos"])
 			vis[e[1]]["err"] = [0.0, 0.0, 0.0]
@@ -747,7 +747,7 @@ func _event(e: Array) -> void:
 		E.LAP:
 			if e[1] == my:
 				var last: bool = e[2] == sim.laps
-				hud.say("ПОСЛЕДНИЙ КРУГ" if last else "КРУГ %d" % e[2], Color("f5b80a") if last else Color("f4f2ea"))
+				hud.say(tr("ПОСЛЕДНИЙ КРУГ") if last else tr("КРУГ %d") % e[2], Color("f5b80a") if last else Color("f4f2ea"))
 				audio.play("final_lap" if last else "lap")
 		E.FINISH:
 			if e[1] == my:
@@ -755,7 +755,7 @@ func _event(e: Array) -> void:
 				hud.finish(e[2], e[3])
 				audio.play("win" if e[2] == 1 else ("podium" if e[2] <= 3 else "lose"))
 			else:
-				hud.note("%s: %d место" % [who(e[1]), e[2]])
+				hud.note("%s: %s" % [who(e[1]), tr("%d место" % e[2])])
 		E.BUMP:
 			var p: Vector3 = (vis[e[1]]["pos"] + vis[e[2]]["pos"]) * 0.5
 			if e[3] > 6:
@@ -786,15 +786,15 @@ func _event(e: Array) -> void:
 		E.MINI:
 			if e[1] == my:
 				audio.play("boost_pad", 0.7, 1.0 if e[2] == 1 else 1.2)
-				hud.note("Дрифт-ускорение" if e[2] == 1 else "Отличный дрифт!")
+				hud.note(tr("Дрифт-ускорение") if e[2] == 1 else tr("Отличный дрифт!"))
 		E.PERFECT:
 			if e[1] == my:
-				hud.say("ИДЕАЛЬНЫЙ СТАРТ", Color("1e9e5a"))
+				hud.say(tr("ИДЕАЛЬНЫЙ СТАРТ"), Color("1e9e5a"))
 				audio.play("nitro_start")
 		E.EMPED:
 			fx.burst("spark", vis[e[1]]["pos"] + Vector3(0, 1, 0), Color("b070ff"))
 			if e[1] == my:
-				hud.note("Оружие отключено")
+				hud.note(tr("Оружие отключено"))
 		E.TRIGGER:
 			audio.at({Sim.H.OIL: "spinout", Sim.H.WEB: "web", Sim.H.INK: "ink"}.get(int(e[2]), "land"), vis[e[3]]["pos"])
 		E.GUNHIT:
