@@ -37,8 +37,11 @@ var _em_open := false
 var _em: Array = []                # [car, text, t]
 var _keys := {}
 var _speed := 0.0
+var _caps := false
 
 const PHRASES := ["Привет!", "Удачи!", "Красиво!", "Ой!", "Спасибо!", "Догоняй!"]
+## Keys of a computer, shown on the buttons they press.
+const CAPS := {"drift": "ПРОБЕЛ", "nitro": "W", "fire": "J", "ab1": "K", "ab2": "L", "brake": "S", "left": "A", "right": "D"}
 
 
 func _ready() -> void:
@@ -48,6 +51,7 @@ func _ready() -> void:
 	var win := DisplayServer.window_get_size()
 	if OS.has_feature("mobile") and win.x > 0:
 		_pad = maxf(safe.position.x, win.x - safe.end.x) * get_viewport_rect().size.x / win.x
+	_caps = (OS.has_feature("web") or race.app.demo) and not race.app.phone()
 	_place = race.me.place
 	var tr = race.sim.track
 	var lo := Vector2(1e9, 1e9)
@@ -371,6 +375,10 @@ func _draw() -> void:
 	# -- buttons --
 	_buttons(me)
 	_wheel_draw(h)
+	if _caps:
+		for id in CAPS:
+			if btns.has(id):
+				_cap(btns[id]["c"] + Vector2(0, btns[id]["r"]), CAPS[id])
 	_warn(cx, h)
 	_words(cx, h)
 	_feed_draw(cx)
@@ -442,11 +450,18 @@ func _wheel_draw(h: float) -> void:
 	_pic("ui_arrow_right", p + Vector2(88, 0), 34, Color(1, 1, 1, a))
 	draw_circle(p + Vector2(_pull * 84.0, 0), 33, Color(K.INK, 0.3), true, -1.0, true)
 	draw_circle(p + Vector2(_pull * 84.0, 0), 30, Color(K.PAINT, 0.45 + a * 0.5), true, -1.0, true)
-	if _hint > 0.6 and not on and not OS.has_feature("web"):
-		_text(p - Vector2(0, 52), "ВЕДИТЕ ПАЛЕЦ ВЛЕВО И ВПРАВО", 17, Color(K.PAINT, a * 1.3), HORIZONTAL_ALIGNMENT_CENTER, 6)
+	if _caps:
+		_cap(p + Vector2(-88, -44), CAPS["left"])
+		_cap(p + Vector2(88, -44), CAPS["right"])
 	elif _hint > 0.6 and not on:
-		_text(Vector2(_pad + 22, h - 42), "A D РУЛЬ · ПРОБЕЛ ДРИФТ · W НИТРО", 17, Color(K.PAINT, a * 1.3), HORIZONTAL_ALIGNMENT_LEFT, 6)
-		_text(Vector2(_pad + 22, h - 20), "J ОГОНЬ · K L СПОСОБНОСТИ · S ТОРМОЗ", 17, Color(K.PAINT, a * 1.3), HORIZONTAL_ALIGNMENT_LEFT, 6)
+		_text(p - Vector2(0, 52), "ВЕДИТЕ ПАЛЕЦ ВЛЕВО И ВПРАВО", 17, Color(K.PAINT, a * 1.3), HORIZONTAL_ALIGNMENT_CENTER, 6)
+
+
+## A key of the keyboard: white, with a dark edge.
+func _cap(c: Vector2, s: String) -> void:
+	var wd := maxf(26.0, K.plate().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 14.0)
+	_box(Rect2(c - Vector2(wd * 0.5, 12), Vector2(wd, 24)), Color(K.PAINT, 0.92), 6, 2, K.INK)
+	_text(c + Vector2(0, 5), s, 15, K.INK, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _warn(cx: float, h: float) -> void:

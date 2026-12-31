@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Gearfang: демо в браузере</title>
+<meta name="description" content="Combat racing in the browser: 16 cars, four tracks, five rivals. Nothing to install, no account.">
+<meta name="theme-color" content="#14181f">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Gearfang: play in the browser">
+<meta property="og:description" content="Combat racing: 16 cars, four tracks, five rivals. Nothing to install, no account.">
+<meta property="og:url" content="https://maksympushylin.github.io/gearfang/">
+<meta property="og:image" content="https://maksympushylin.github.io/gearfang/preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+$GODOT_HEAD_INCLUDE
+<style>
+html, body { margin: 0; height: 100%; background: #14181f; overflow: hidden; touch-action: none;
+	-webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+canvas { display: block; }
+canvas:focus { outline: none; }
+#cover, #turn { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
+	background: #14181f; color: #f4f2ea; font: 600 18px/1.45 system-ui, "Segoe UI", Roboto, sans-serif; text-align: center; padding: 24px; box-sizing: border-box; }
+#logo { width: min(520px, 78vw); height: auto; }
+#bar { width: min(420px, 70vw); height: 14px; padding: 4px; border: 2px solid #f4f2ea; border-radius: 13px; box-sizing: content-box; }
+#fill { width: 0; height: 100%; border-radius: 7px; background: #f5b80a; transition: width .15s linear; }
+#play { width: 108px; height: 108px; border: 0; border-radius: 50%; background: #1e9e5a; box-shadow: inset 0 0 0 5px #1e9e5a, inset 0 0 0 8px #f4f2ea; cursor: pointer; }
+#play svg { display: block; width: 46px; margin: 0 auto; transform: translateX(5px); }
+#turn { display: none; z-index: 2; }
+#turn svg { width: 120px; animation: turn 2.4s ease-in-out infinite; }
+@keyframes turn { 0%, 25% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+@media (prefers-reduced-motion: reduce) { #turn svg { animation: none; transform: rotate(-90deg); } }
+@media (orientation: portrait) and (pointer: coarse) { body.ready #turn { display: flex; } }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="-1"></canvas>
+
+<div id="cover">
+	<img id="logo" src="logo.svg" alt="Gearfang" width="640" height="160">
+	<div id="bar" role="progressbar" aria-label="Загрузка" aria-valuemin="0" aria-valuemax="100"><div id="fill"></div></div>
+	<button id="play" aria-label="Играть" hidden><svg viewBox="0 0 46 52"><path fill="#f4f2ea" d="M4 3v46l40-23z"/></svg></button>
+	<div id="note" hidden></div>
+</div>
+
+<div id="turn">
+	<svg viewBox="0 0 120 120" fill="none" stroke="#f4f2ea" stroke-width="6"><rect x="34" y="10" width="52" height="100" rx="9"/><path d="M52 97h16" stroke-linecap="round"/></svg>
+	<div>Поверните телефон<br>Turn your phone sideways</div>
+</div>
+
+<noscript>Включите JavaScript, чтобы играть. Please turn JavaScript on to play.</noscript>
+<script src="$GODOT_URL"></script>
+<script>
+(function () {
+	const $ = id => document.getElementById(id);
+	const touch = matchMedia('(pointer: coarse)').matches;
+	const engine = new Engine($GODOT_CONFIG);
+
+	function fail(ru, en) {
+		$('bar').hidden = true;
+		$('note').hidden = false;
+		$('note').innerText = ru + '\n' + en;
+	}
+
+	// A phone plays on the full screen and lying on its side; iPhones allow neither from a page.
+	async function widen() {
+		try {
+			await document.documentElement.requestFullscreen({navigationUI: 'hide'});
+			await screen.orientation.lock('landscape');
+		} catch (e) { /* the page plays as it is */ }
+	}
+
+	if (Engine.getMissingFeatures({threads: $GODOT_THREADS_ENABLED}).length) {
+		fail('Этот браузер не показывает игру: нужен WebGL 2. Обновите его или откройте страницу в Chrome, Edge, Firefox или Safari.',
+			'This browser cannot show the game: it needs WebGL 2. Please update it or try Chrome, Edge, Firefox or Safari.');
+		return;
+	}
+	engine.startGame({
+		onProgress(now, all) {
+			const part = all > 0 ? Math.min(100, Math.round(now / all * 100)) : 0;
+			$('fill').style.width = part + '%';
+			$('bar').setAttribute('aria-valuenow', part);
+		},
+	}).then(() => {
+		if (!touch) {
+			$('cover').remove();
+			$('canvas').focus();
+			return;
+		}
+		// The tap gives the page the right to sound and to the full screen.
+		$('bar').hidden = true;
+		$('play').hidden = false;
+		$('play').onclick = () => {
+			$('cover').remove();
+			document.body.classList.add('ready');
+			widen();
+		};
+	}, e => {
+		console.error(e);
+		fail('Игра не загрузилась. Обновите страницу.', 'The game did not load. Please reload the page.');
+	});
+}());
+</script>
+</body>
+</html>

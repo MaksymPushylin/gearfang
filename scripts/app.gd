@@ -13,11 +13,13 @@ const Cars := preload("res://scripts/data/cars.gd")
 const Tracks := preload("res://scripts/data/tracks.gd")
 
 const CFG := "user://gearfang.cfg"
+const SOURCE := "https://github.com/MaksymPushylin/gearfang"
 const SCREENS := {
 	"start": "res://scripts/ui/start_screen.gd", "hub": "res://scripts/ui/hub_screen.gd", "garage": "res://scripts/ui/garage_screen.gd",
 	"parts": "res://scripts/ui/parts_screen.gd", "boxes": "res://scripts/ui/boxes_screen.gd", "ally": "res://scripts/ui/ally_screen.gd",
 	"quests": "res://scripts/ui/quests_screen.gd", "top": "res://scripts/ui/top_screen.gd", "shop": "res://scripts/ui/shop_screen.gd",
 	"result": "res://scripts/ui/result_screen.gd", "lobby": "res://scripts/ui/lobby_screen.gd",
+	"demo": "res://scripts/ui/demo_screen.gd",
 }
 
 var net
@@ -36,6 +38,9 @@ var race                           # race.gd or null
 var popups: Array = []
 var lobby := {}
 var build := {}
+var demo := false                  # the demo in a browser: races against bots, no server
+var trained := ""                  # the car of the last training race
+var rivals := 0.62                 # the demo: cars of the bots against yours, 1.0 is as strong
 var _link: Control
 var _cover: Control
 var _busy := 0
@@ -53,6 +58,7 @@ func _ready() -> void:
 	cfg.load(CFG)
 	var info = JSON.parse_string(FileAccess.get_file_as_string("res://build_info.json")) if FileAccess.file_exists("res://build_info.json") else null
 	build = info if info is Dictionary else {}
+	demo = demo or build.get("demo", false) or _query("demo") != ""
 	stage = Node3D.new()
 	add_child(stage)
 	ui = CanvasLayer.new()
@@ -85,6 +91,13 @@ func _ready() -> void:
 	if _query("train") != "":
 		# ?train=canyon opens a race against bots without any server.
 		train.call_deferred(_query("train"), _query("car"))
+		return
+	if demo:
+		# The plate with the logo is on the screen while the garage is being built.
+		await get_tree().process_frame
+		await get_tree().process_frame
+		go("demo")
+		uncover()
 		return
 	net.open(server_url(), cfg_get("token", ""))
 
@@ -151,10 +164,17 @@ func server_url() -> String:
 	return s if s != "" else "ws://127.0.0.1:8095/ws"
 
 
+## A phone or a tablet: the app itself, or a browser on one. An iPad calls itself a
+## Mac, but a Mac has no touch screen.
+func phone() -> bool:
+	return OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios") \
+		or (OS.has_feature("web_macos") and DisplayServer.is_touchscreen_available())
+
+
 ## 0 low, 1 middle, 2 high
 func quality() -> int:
 	var q := int(cfg_get("quality", -1))
-	return q if q >= 0 else (1 if OS.has_feature("mobile") else 2)
+	return q if q >= 0 else (1 if phone() else 2)
 
 
 ## Size of the 3D picture against the screen, and smoothing of edges.
@@ -164,14 +184,14 @@ func picture() -> void:
 	v.msaa_3d = Viewport.MSAA_DISABLED if quality() == 0 else Viewport.MSAA_2X
 
 
-## Automatic quality: a phone that cannot keep 42 frames a second in a race draws
-## the 3D world smaller, step by step.
+## Automatic quality: a phone or a browser that cannot keep 42 frames a second in a
+## race draws the 3D world smaller, step by step.
 func _process(delta: float) -> void:
 	_lift(delta)
-	if race == null or not OS.has_feature("mobile") or int(cfg_get("quality", -1)) >= 0:
+	if race == null or not (phone() or OS.has_feature("web")) or int(cfg_get("quality", -1)) >= 0:
 		_slow = 0.0
 		return
-	_slow = maxf(0.0, _slow + (delta if delta > 1.0 / 42.0 else -delta))
+	_slow = maxf(0.0, _slow + (minf(delta, 0.1) if delta > 1.0 / 42.0 else -delta))
 	if _slow > 3.0 and _auto > 0.62:
 		_slow = 0.0
 		_auto *= 0.86
@@ -213,7 +233,7 @@ func _hide_keys(inside: Node) -> void:
 
 
 func buzz(ms: int) -> void:
-	if cfg_get("vibro", true) and OS.has_feature("mobile"):
+	if cfg_get("vibro", true) and phone():
 		Input.vibrate_handheld(ms)
 
 
@@ -354,7 +374,7 @@ func back() -> void:
 		return
 	if name_ == "lobby":
 		act("lobby_leave")
-	if name_ in ["start", ""]:
+	if name_ in ["start", "demo", ""]:
 		return
 	audio.play("back")
 	var to: String = stack.pop_back() if not stack.is_empty() else "hub"
@@ -593,6 +613,9 @@ func start_race(m: Dictionary, local := false) -> void:
 
 
 func finish_race(res: Dictionary) -> void:
+	if demo:
+		# A win makes the next race harder, a place at the end makes it easier.
+		rivals = clampf(rivals + (0.12 if res["place"] == 1 else (-0.08 if res["place"] > 3 else 0.0)), 0.46, 1.0)
 	if race != null:
 		await get_tree().create_timer(1.2).timeout
 	if race != null:
@@ -609,14 +632,26 @@ func _leave_race() -> void:
 			net.ask("race_leave")
 		race.queue_free()
 		race = null
-		if net.online:
-			go("hub")
-		else:
-			get_tree().reload_current_scene()
+		home()
+
+
+## The main screen of what is running: the game, the demo, or the first screen again.
+func home() -> void:
+	if net.online:
+		go("hub")
+	elif demo:
+		go("demo")
+	else:
+		get_tree().reload_current_scene()
+
+
+func source() -> void:
+	OS.shell_open(SOURCE)
 
 
 ## A race against bots without the server: the track and the car can be tried.
 func train(track: String, car := "") -> void:
+	trained = car
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	var es := []
@@ -630,7 +665,12 @@ func train(track: String, car := "") -> void:
 		mine = {"pid": "me", "nick": "Вы", "model": id, "paint": "", "bot": false, "stats": Rules.stats(id, c, [])["total"], "cd": 0.0,
 			"ab": Rules.open_abilities(id, c), "fx": [], "lvl": 20, "star": c["star"], "power": Rules.power(id, c, []), "mmr": 0}
 	for i in 5:
-		es.append(Rules.bot_entry(rng, int(mine["power"]), int(profile.get("mmr", 300)), ["Gravel", "Комета", "Apex", "Барсук", "Redline"][i]))
+		var e := Rules.bot_entry(rng, int(mine["power"]), int(profile.get("mmr", 300)), ["Gravel", "Комета", "Apex", "Барсук", "Redline"][i])
+		if demo:
+			# A guest who only learns to steer has rivals of the same speed.
+			e["stats"] = e["stats"].map(func(v): return v * rivals)
+			e["skill"] = rng.randf_range(0.1, 0.3) + maxf(0.0, rivals - 0.62)
+		es.append(e)
 	var at := rng.randi() % 6
 	es.insert(at, mine)
 	start_race({"track": track if Tracks.TRACKS.has(track) else "port", "seed": rng.randi() & 0x7fffffff, "you": at, "entries": es, "mode": "train"}, true)
@@ -639,7 +679,7 @@ func train(track: String, car := "") -> void:
 ## What stands behind a screen: the garage, the pier, or nothing at all, so the
 ## phone does not draw a room nobody sees.
 func _scene(to: String) -> void:
-	var want := "garage" if to in ["hub", "garage", "start"] else ("dock" if to == "boxes" else "")
+	var want := "garage" if to in ["hub", "garage", "start", "demo"] else ("dock" if to == "boxes" else "")
 	if want != "garage" and garage != null:
 		garage.queue_free()
 		garage = null

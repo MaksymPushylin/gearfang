@@ -9,19 +9,22 @@ var app
 
 func open(a) -> void:
 	app = a
-	var two := K.row(26)
 	var l := K.col(12)
 	l.custom_minimum_size.x = 390
-	var r := K.col(12)
-	r.custom_minimum_size.x = 390
-	two.add_child(l)
-	two.add_child(r)
 	l.add_child(_slider("Звуки", "sound", 0.9))
 	l.add_child(_slider("Музыка", "music", 0.6))
 	l.add_child(_pick("Руль", "steer", [["wheel", "Ползунок"], ["arrows", "Стрелки"]], "wheel"))
 	l.add_child(_pick("Графика", "quality", [[-1, "Авто"], [0, "Просто"], [1, "Средне"], [2, "Красиво"]], -1))
-	if OS.has_feature("mobile"):
+	if app.phone():
 		l.add_child(_pick("Вибрация", "vibro", [[true, "Есть"], [false, "Нет"]], true))
+	if app.demo:
+		app.window("НАСТРОЙКИ", l, [], 420)
+		return
+	var two := K.row(26)
+	two.add_child(l)
+	var r := K.col(12)
+	r.custom_minimum_size.x = 390
+	two.add_child(r)
 	var me: Dictionary = app.net.profile
 	r.add_child(K.text("Ваш номерной знак", 18, K.DUST))
 	r.add_child(K.number_plate(me["nick"], K.BLUE, 28, "GF"))

@@ -23,7 +23,7 @@ func build() -> void:
 	h.add_child(K.head("%d МЕСТО" % place, 62, K.YELLOW if place == 1 else K.PAINT))
 	var hv := K.col(0, BoxContainer.ALIGNMENT_CENTER)
 	hv.add_child(K.text(Tracks.TRACKS[x["track"]]["name"], 20, K.DUST))
-	hv.add_child(K.text("Тренировка" if local else ("Рейтинговая гонка" if rank else "Гонка с друзьями"), 17, K.DUST))
+	hv.add_child(K.text("Демо" if app.demo else "Тренировка" if local else ("Рейтинговая гонка" if rank else "Гонка с друзьями"), 17, K.DUST))
 	h.add_child(hv)
 	l.add_child(h)
 	for q in x["table"]:
@@ -54,26 +54,22 @@ func build() -> void:
 			gv.add_child(w)
 		g.add_child(gv)
 		v.add_child(g)
+	elif app.demo:
+		v.add_child(K.para("Это демо: гонка с ботами без сервера. В самой игре есть прокачка машин, контейнеры, рейтинг, альянсы и гонки с живыми соперниками.", 19, K.DUST, 420))
+		v.add_child(K.button("Код на GitHub", "dark", app.source, 20, "ui_link"))
 	else:
 		v.add_child(K.para("В тренировке и гонках с друзьями рейтинг и награды не меняются.", 19, K.DUST, 420))
 	v.add_child(K.fill(K.gap(), false, true))
 	if rank:
 		v.add_child(K.button("Ещё гонка", "green", app.search, 34, "ui_flag"))
 	elif local:
-		v.add_child(K.button("Ещё раз", "green", func(): app.train(x["track"], p.get("car", "")), 34, "ui_refresh"))
+		v.add_child(K.button("Ещё раз", "green", func(): app.train(x["track"], app.trained), 34, "ui_refresh"))
 	elif not app.lobby.is_empty():
 		v.add_child(K.button("В комнату", "green", func(): app.go("lobby"), 34))
-	v.add_child(K.button("В гараж", "blue" if rank or local else "dark", func(): _home(), 24))
+	v.add_child(K.button("Другая машина или трасса" if app.demo else "В гараж", "blue" if rank or local else "dark", app.home, 24))
 	app.audio.play("win" if place == 1 else ("podium" if place <= 3 else "lose"))
 	if x.has("league"):
 		_league.call_deferred(x)
-
-
-func _home() -> void:
-	if app.net.online:
-		app.go("hub")
-	else:
-		get_tree().reload_current_scene()
 
 
 func refresh(_k: Array) -> void:

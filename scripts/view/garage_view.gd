@@ -10,6 +10,7 @@ const SHOTS := {
 	"car": [Vector3(-3.4, 1.75, 7.0), Vector3(0.42, 0.82, 0.0), 40.0],
 	"parts": [Vector3(-3.6, 2.5, 5.0), Vector3(0.9, 0.75, 0.0), 42.0],
 	"start": [Vector3(-3.0, 1.55, 6.6), Vector3(2.0, 0.85, 0.0), 42.0],
+	"demo": [Vector3(-3.0, 1.75, 6.9), Vector3(1.7, 0.42, 0.0), 42.0],
 }
 
 var car: Node3D

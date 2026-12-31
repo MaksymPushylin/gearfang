@@ -2,6 +2,10 @@
 
 A mobile multiplayer combat racing game. Drive over rockets, mines and shields on the track, use them on your rivals, then go back to the garage and upgrade the car.
 
+### [▶ Play the demo in your browser](https://maksympushylin.github.io/gearfang/)
+
+A race against five bots: any of the 16 cars, any of the four tracks. Nothing to install, no account. About 26 MB to download, works on a computer and on a phone.
+
 One Godot 4.7 project holds the game client, the authoritative server and the tests. Android and browser builds, the server and all tools run in Docker.
 
 ![Night city: two cars with their shields up](docs/screens/race-city.jpg)
@@ -93,13 +97,23 @@ docker compose run --rm android
 
 The result is `build/android/gearfang.apk`, signed with a debug key.
 
+### Browser demo
+
+The demo is the same game without a server: the race simulation runs in the browser.
+
+```bash
+docker compose run --rm godot demo
+```
+
+The result is `build/demo`, a folder of static files for any hosting. GitHub Pages serves it from the `gh-pages` branch.
+
 ### Tests
 
 ```bash
 docker compose run --rm godot test
 ```
 
-Five suites, 336 checks:
+Six suites, 393 checks:
 
 | Suite | What it checks |
 |---|---|
@@ -108,6 +122,7 @@ Five suites, 336 checks:
 | `net` | a real server in a separate process with several clients, lost connections and a restart |
 | `ui` | a walk through every screen against a real server |
 | `play` | whole races through the client and the server |
+| `demo` | the browser demo: every car and track, a race to the finish without a server |
 
 ## Project structure
 
@@ -122,6 +137,7 @@ Five suites, 336 checks:
 | `art` | scripts that build models, sounds, icons and the font |
 | `assets` | what those scripts produced |
 | `docker` | images and build scripts |
+| `web` | the page around the browser demo |
 | `tests`, `tools` | tests and small helpers |
 
 ## Tech stack

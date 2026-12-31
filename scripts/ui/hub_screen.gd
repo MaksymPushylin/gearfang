@@ -19,19 +19,12 @@ var _step: Control
 var _boost: HBoxContainer
 var _nav := {}
 var _mail: Button
-var _drag := false
 
 
 func build() -> void:
 	app.garage.shot("hub")
-	_shades()
-	# A finger on the car turns it.
-	var area := Control.new()
-	area.set_anchors_preset(Control.PRESET_FULL_RECT)
-	area.mouse_filter = Control.MOUSE_FILTER_STOP
-	area.gui_input.connect(_turn)
-	add_child(area)
-	move_child(area, 1)
+	shades()
+	turntable()
 	var t := K.row(12)
 	t.custom_minimum_size.y = 58
 	_plate = K.row(12)
@@ -80,28 +73,6 @@ func build() -> void:
 		_nav[n[0]] = b
 	page.add_child(nav)
 	refresh(["*"])
-
-
-func _shades() -> void:
-	for q in [[Vector2(0, 0), Vector2(0, 0.22), 0.75], [Vector2(0, 1), Vector2(0, 0.62), 0.85]]:
-		var s := TextureRect.new()
-		var g := GradientTexture2D.new()
-		g.gradient = Gradient.new()
-		g.gradient.colors = PackedColorArray([Color(0.04, 0.05, 0.07, q[2]), Color(0.04, 0.05, 0.07, 0.0)])
-		g.fill_from = q[0]
-		g.fill_to = q[1]
-		s.texture = g
-		s.set_anchors_preset(Control.PRESET_FULL_RECT)
-		s.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(s)
-		move_child(s, 0)
-
-
-func _turn(e: InputEvent) -> void:
-	if e is InputEventMouseButton:
-		_drag = e.pressed
-	elif e is InputEventMouseMotion and _drag and app.garage != null:
-		app.garage.drag(e.relative.x)
 
 
 ## What is written on the strip of the plate: the alliance, or the game itself.

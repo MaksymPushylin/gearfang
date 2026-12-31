@@ -54,6 +54,34 @@ func refresh(_k: Array) -> void:
 	_show_wallet()
 
 
+## Darker edges over the 3D garage, so that the words on them can be read.
+func shades() -> void:
+	for q in [[Vector2(0, 0), Vector2(0, 0.22), 0.75], [Vector2(0, 1), Vector2(0, 0.62), 0.85]]:
+		var s := TextureRect.new()
+		var g := GradientTexture2D.new()
+		g.gradient = Gradient.new()
+		g.gradient.colors = PackedColorArray([Color(0.04, 0.05, 0.07, q[2]), Color(0.04, 0.05, 0.07, 0.0)])
+		g.fill_from = q[0]
+		g.fill_to = q[1]
+		s.texture = g
+		s.set_anchors_preset(Control.PRESET_FULL_RECT)
+		s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(s)
+		move_child(s, 0)
+
+
+## A finger on the car turns it.
+func turntable() -> void:
+	var area := Control.new()
+	area.set_anchors_preset(Control.PRESET_FULL_RECT)
+	area.mouse_filter = Control.MOUSE_FILTER_STOP
+	area.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT and app.garage != null:
+			app.garage.drag(e.relative.x))
+	add_child(area)
+	move_child(area, 0)
+
+
 ## Night asphalt behind the screens that do not show the garage.
 func curtain() -> void:
 	var r := ColorRect.new()
